@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: reviews-app
+    ports:
+      - "8169:8169"
+    networks:
+      - reviews-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: reviews-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    networks:
+      - reviews-net
+
+networks:
+  reviews-net:
+    driver: bridge
