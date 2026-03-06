@@ -8,13 +8,13 @@ import (
 
 type MemoryRepo struct {
 	mu      sync.RWMutex
-	reviews map[int]models.Review
+	Tickets map[int]models.Ticket
 	nextID  int
 }
 
 func NewMemoryRepo() *MemoryRepo {
 	repo := &MemoryRepo{
-		reviews: make(map[int]models.Review),
+		Tickets: make(map[int]models.Ticket),
 	}
 
 	repo.seedData()
@@ -22,49 +22,47 @@ func NewMemoryRepo() *MemoryRepo {
 }
 
 func (m *MemoryRepo) seedData() {
-	m.reviews[1] = models.Review{
-		ID:      1,
-		Author:  "Алексей",
-		Content: "Отличный сервис, мне очень понравилось!",
-		Rating:  5,
+	m.Tickets[1] = models.Ticket{
+		ID:     1,
+		Name:   "Алексей",
+		Status: models.StatusDone,
 	}
-	m.reviews[2] = models.Review{
-		ID:      2,
-		Author:  "Мария",
-		Content: "Быстрая доставка, но упаковка могла быть лучше.",
-		Rating:  4,
+	m.Tickets[2] = models.Ticket{
+		ID:     2,
+		Name:   "Мария",
+		Status: models.StatusNew,
 	}
 	m.nextID = 3
 }
 
-func (m *MemoryRepo) Create(rev models.Review) int {
+func (m *MemoryRepo) Create(rev models.Ticket) int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	rev.ID = m.nextID
-	m.reviews[rev.ID] = rev
+	m.Tickets[rev.ID] = rev
 	m.nextID++
 
 	return rev.ID
 }
 
-func (m *MemoryRepo) GetAll() []models.Review {
+func (m *MemoryRepo) GetAll() []models.Ticket {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	result := make([]models.Review, 0, len(m.reviews))
-	for _, v := range m.reviews {
+	result := make([]models.Ticket, 0, len(m.Tickets))
+	for _, v := range m.Tickets {
 		result = append(result, v)
 	}
 	return result
 }
 
-func (m *MemoryRepo) GetByID(id int) (models.Review, error) {
+func (m *MemoryRepo) GetByID(id int) (models.Ticket, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	rev, ok := m.reviews[id]
+	rev, ok := m.Tickets[id]
 	if !ok {
-		return models.Review{}, errors.New("review not found")
+		return models.Ticket{}, errors.New("Ticket not found")
 	}
 	return rev, nil
 }
@@ -72,5 +70,19 @@ func (m *MemoryRepo) GetByID(id int) (models.Review, error) {
 func (m *MemoryRepo) Delete(id int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	delete(m.reviews, id)
+	delete(m.Tickets, id)
+}
+
+func (m *MemoryRepo) UpdateStatus(id int, status models.Status) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	rev, ok := m.Tickets[id]
+	if !ok {
+		return errors.New("Ticket not found")
+	}
+
+	rev.Status = status
+	m.Tickets[id] = rev
+	return nil
 }
