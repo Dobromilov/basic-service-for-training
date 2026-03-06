@@ -1,16 +1,29 @@
-.PHONY: build run stop clean
+.PHONY: build run test clean docker-build docker-run
 
 build:
-	docker-compose build
+	go build -o bin/api ./cmd/api
 
 run:
-	docker-compose up -d
+	go run ./cmd
 
-stop:
-	docker-compose down
+test:
+	go test -v ./...
 
 clean:
-	docker system prune -f
+	rm -rf bin/
 
-logs:
-	docker-compose logs -f
+docker-build:
+	docker build -t ticket-service .
+
+docker-run:
+	docker run -p 8169:8169 ticket-service
+
+lint:
+	golangci-lint run
+
+deps:
+	go mod download
+	go mod tidy
+
+test:
+	go test ./internal/service/... -v
