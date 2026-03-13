@@ -6,83 +6,66 @@ import (
 	"sync"
 )
 
-type MemoryRepo struct {
-	mu      sync.RWMutex
-	Tickets map[int]models.Ticket
-	nextID  int
+type LogRepository struct {
+	mu     sync.RWMutex
+	logs   map[int]models.Log
+	nextID int
 }
 
-func NewMemoryRepo() *MemoryRepo {
-	repo := &MemoryRepo{
-		Tickets: make(map[int]models.Ticket),
+func NewLogRepo() *LogRepository {
+	return &LogRepository{
+		logs:   make(map[int]models.Log),
+		nextID: 1,
 	}
-
-	repo.seedData()
-	return repo
 }
 
-func (m *MemoryRepo) seedData() {
-	m.Tickets[1] = models.Ticket{
-		ID:     1,
-		Name:   "Алексей",
-		Status: models.StatusDone,
-	}
-	m.Tickets[2] = models.Ticket{
-		ID:     2,
-		Name:   "Мария",
-		Status: models.StatusNew,
-	}
-	m.nextID = 3
+func (r *LogRepository) Create(log models.Log) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	log.ID = r.nextID
+	r.logs[log.ID] = log
+	r.nextID++
+
+	return log.ID
 }
 
-func (m *MemoryRepo) Create(rev models.Ticket) int {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+func (r *LogRepository) GetAll() []models.Log {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 
-	rev.ID = m.nextID
-	m.Tickets[rev.ID] = rev
-	m.nextID++
-
-	return rev.ID
-}
-
-func (m *MemoryRepo) GetAll() []models.Ticket {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	result := make([]models.Ticket, 0, len(m.Tickets))
-	for _, v := range m.Tickets {
+	result := make([]models.Log, 0, len(r.logs))
+	for _, v := range r.logs {
 		result = append(result, v)
 	}
 	return result
 }
 
-func (m *MemoryRepo) GetByID(id int) (models.Ticket, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	rev, ok := m.Tickets[id]
+func (r *LogRepository) GetByID(id int) (models.Log, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	log, ok := r.logs[id]
 	if !ok {
-		return models.Ticket{}, errors.New("Ticket not found")
+		return models.Log{}, errors.New("log entry not found")
 	}
-	return rev, nil
+	return log, nil
 }
 
-func (m *MemoryRepo) Delete(id int) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	delete(m.Tickets, id)
+func (r *LogRepository) Update(id int, log models.Log) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.logs[id]; !ok {
+		return errors.New("log not found")
+	}
+	log.ID = id
+	r.logs[id] = log
+	return nil
 }
 
-func (m *MemoryRepo) UpdateStatus(id int, status models.Status) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	rev, ok := m.Tickets[id]
-	if !ok {
-		return errors.New("Ticket not found")
-	}
-
-	rev.Status = status
-	m.Tickets[id] = rev
+func (r *LogRepository) Delete(id int) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.logs, id)
 	return nil
 }

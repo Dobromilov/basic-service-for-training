@@ -1,14 +1,7 @@
-version: '3.8'
-
 services:
-  app:
+  log-service:
     build: .
-    container_name: tickets-app
     ports:
-      - "8169:8169"
-    networks:
-      - ticket-net
-
-networks:
-  ticket-net:
-    driver: bridge
+      - "8219:8219"
+    environment:
+      - PORT=8219
