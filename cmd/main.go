@@ -17,41 +17,39 @@ import (
 func main() {
 	cfg := config.Load()
 
-	logger := logger.New(cfg.LogLevel)
+	l := logger.New(cfg.LogLevel)
 
-	repo := repository.NewMemoryRepo()
+	repo := repository.NewLogRepo()
+	logService := service.NewLogService(repo)
+	h := handler.NewHandler(logService)
 
-	ticketService := service.NewTicketService(repo)
-
-	h := handler.NewHandler(ticketService)
 	router := h.InitRoutes()
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      router,
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
 	}
-
 	go func() {
-		logger.Info("Server running on port", cfg.Port)
+		l.Info("Logs Service started on port", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Error("Server failed:", err)
+			l.Error("Server failed:", err)
 		}
 	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
-	logger.Info("Shutting down server...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	l.Info("Shutting down server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(ctx); err != nil {
-		logger.Error("Server forced to shutdown:", err)
+		l.Error("Server forced to shutdown:", err)
 	}
 
-	logger.Info("Server exited")
+	l.Info("Server exited")
 }

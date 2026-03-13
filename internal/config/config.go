@@ -5,21 +5,19 @@ import (
 )
 
 type Config struct {
-	Port        string
-	Environment string
-	LogLevel    string
+	Port     string
+	LogLevel string
 }
 
 func Load() *Config {
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8169"
+		port = "8219"
 	}
 
 	return &Config{
-		Port:        port,
-		Environment: getEnv("ENVIRONMENT", "development"),
-		LogLevel:    getEnv("LOG_LEVEL", "debug"),
+		Port:     port,
+		LogLevel: getEnv("LOG_LEVEL", "debug"),
 	}
 }
 

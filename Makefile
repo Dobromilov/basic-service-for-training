@@ -1,29 +1,16 @@
-.PHONY: build run test clean docker-build docker-run
+BINARY_NAME=logs-service
 
 build:
-	go build -o bin/api ./cmd/api
+	go build -o $(BINARY_NAME) ./cmd/main.go
 
 run:
-	go run ./cmd
+	go run ./cmd/main.go
+
+docker-build:
+	docker build -t $(BINARY_NAME) .
+
+docker-run:
+	docker run -p 8219:8219 $(BINARY_NAME)
 
 test:
 	go test -v ./...
-
-clean:
-	rm -rf bin/
-
-docker-build:
-	docker build -t ticket-service .
-
-docker-run:
-	docker run -p 8169:8169 ticket-service
-
-lint:
-	golangci-lint run
-
-deps:
-	go mod download
-	go mod tidy
-
-test:
-	go test ./internal/service/... -v
