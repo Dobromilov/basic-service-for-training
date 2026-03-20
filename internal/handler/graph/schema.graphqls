@@ -1,0 +1,34 @@
+type Task {
+  id: ID!
+  name: String!
+  completed: String!
+}
+
+type Query {
+  # Получить все задачи
+  tasks: [Task!]!
+  
+  # Получить одну задачу по ID
+  task(id: ID!): Task
+}
+
+input CreateTaskInput {
+  name: String!
+  completed: String
+}
+
+input UpdateTaskInput {
+  name: String
+  completed: String
+}
+
+type Mutation {
+  # Создать задачу
+  createTask(input: CreateTaskInput!): Task!
+  
+  # Обновить задачу
+  updateTask(id: ID!, input: UpdateTaskInput!): Task!
+  
+  # Удалить задачу
+  deleteTask(id: ID!): Boolean!
+}

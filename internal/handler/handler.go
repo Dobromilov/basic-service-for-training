@@ -6,17 +6,16 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 type Handler struct {
-	service *service.LogService
+	service *service.Service
 }
 
-func NewHandler(service *service.LogService) *Handler {
+func NewHandler(service *service.Service) *Handler {
 	return &Handler{service: service}
 }
 
@@ -27,80 +26,26 @@ func (h *Handler) InitRoutes() http.Handler {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1/logs", func(r chi.Router) {
-		r.Get("/", h.ListLogs)
-		r.Post("/", h.CreateLog)
-		r.Put("/{id}", h.UpdateLog)
-		r.Delete("/{id}", h.DeleteLog)
+		r.Get("/", h.List)
+		r.Post("/", h.Create)
+		r.Put("/{id}", h.Update)
+		r.Delete("/{id}", h.Delete)
 	})
 
 	return r
 }
 
-func (h *Handler) GraphQLHandler(w http.ResponseWriter, r *http.Request) {
-	var request struct {
-		Query     string                 `json:"query"`
-		Variables map[string]interface{} `json:"variables"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		respondWithError(w, http.StatusBadRequest, "Invalid GraphQL payload")
-		return
-	}
-	lowerQuery := strings.ToLower(request.Query)
-
-	if strings.Contains(lowerQuery, "mutation") {
-		var name, level string
-
-		if request.Variables != nil {
-			if v, ok := request.Variables["name"].(string); ok {
-				name = v
-			}
-			if v, ok := request.Variables["level"].(string); ok {
-				level = v
-			}
-		}
-
-		if name == "" {
-			if strings.Contains(lowerQuery, "name:") {
-				name = "Log from Curl"
-				level = "info"
-			}
-		}
-
-		logEntry, err := h.service.CreateLog(models.Log{Name: name, Level: level})
-		if err != nil {
-			respondWithError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-
-		respondWithJSON(w, http.StatusOK, map[string]interface{}{
-			"data": map[string]interface{}{"createLog": logEntry},
-		})
-		return
-	}
-
-	if strings.Contains(lowerQuery, "query") || strings.HasPrefix(strings.TrimSpace(lowerQuery), "{") {
-		logs := h.service.GetList()
-		respondWithJSON(w, http.StatusOK, map[string]interface{}{
-			"data": map[string]interface{}{"logs": logs},
-		})
-		return
-	}
-
-	respondWithError(w, http.StatusBadRequest, "Unsupported operation")
-}
-
-func (h *Handler) ListLogs(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	respondWithJSON(w, http.StatusOK, h.service.GetList())
 }
 
-func (h *Handler) CreateLog(w http.ResponseWriter, r *http.Request) {
-	var log models.Log
-	if err := json.NewDecoder(r.Body).Decode(&log); err != nil {
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+	var task models.Task
+	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid payload")
 		return
 	}
-	created, err := h.service.CreateLog(log)
+	created, err := h.service.Create(task)
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error())
 		return
@@ -108,23 +53,24 @@ func (h *Handler) CreateLog(w http.ResponseWriter, r *http.Request) {
 	respondWithJSON(w, http.StatusCreated, created)
 }
 
-func (h *Handler) UpdateLog(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-	var log models.Log
+	var log models.Task
 	if err := json.NewDecoder(r.Body).Decode(&log); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid payload")
 		return
 	}
-	if err := h.service.UpdateLog(id, log); err != nil {
+	_, err := h.service.Update(id, log)
+	if err != nil {
 		respondWithError(w, http.StatusNotFound, err.Error())
 		return
 	}
 	respondWithJSON(w, http.StatusOK, map[string]string{"status": "updated"})
 }
 
-func (h *Handler) DeleteLog(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-	if err := h.service.DeleteLog(id); err != nil {
+	if err := h.service.Delete(id); err != nil {
 		respondWithError(w, http.StatusNotFound, err.Error())
 		return
 	}
@@ -139,8 +85,4 @@ func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(payload)
-}
-
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) && (s[:len(substr)] == substr || s[len(s)-len(substr):] == substr)
 }

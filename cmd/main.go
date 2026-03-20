@@ -3,6 +3,7 @@ package main
 import (
 	"basic-service-for-training/internal/config"
 	"basic-service-for-training/internal/handler"
+	"basic-service-for-training/internal/handler/graph"
 	"basic-service-for-training/internal/repository"
 	"basic-service-for-training/internal/service"
 	"basic-service-for-training/pkg/logger"
@@ -12,6 +13,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	gqlhandler "github.com/99designs/gqlgen/graphql/handler"
+	"github.com/go-chi/chi/v5"
 )
 
 func main() {
@@ -19,11 +23,22 @@ func main() {
 
 	l := logger.New(cfg.LogLevel)
 
-	repo := repository.NewLogRepo()
-	logService := service.NewLogService(repo)
+	repo := repository.NewRepo()
+	logService := service.NewService(repo)
 	h := handler.NewHandler(logService)
 
 	router := h.InitRoutes()
+
+	// Инициализация GraphQL
+	resolver := graph.NewResolver(*logService)
+	gqlServer := gqlhandler.NewDefaultServer(
+		graph.NewExecutableSchema(graph.Config{Resolvers: resolver}),
+	)
+
+	// Добавляем GraphQL маршрут
+	if chiRouter, ok := router.(*chi.Mux); ok {
+		chiRouter.Handle("/graphql", gqlServer)
+	}
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
@@ -33,6 +48,7 @@ func main() {
 	}
 	go func() {
 		l.Info("Logs Service started on port", cfg.Port)
+		l.Info("GraphQL endpoint available at /graphql")
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			l.Error("Server failed:", err)
 		}

@@ -6,66 +6,66 @@ import (
 	"sync"
 )
 
-type LogRepository struct {
+type Repository struct {
 	mu     sync.RWMutex
-	logs   map[int]models.Log
+	tasks  map[int]models.Task
 	nextID int
 }
 
-func NewLogRepo() *LogRepository {
-	return &LogRepository{
-		logs:   make(map[int]models.Log),
+func NewRepo() *Repository {
+	return &Repository{
+		tasks:  make(map[int]models.Task),
 		nextID: 1,
 	}
 }
 
-func (r *LogRepository) Create(log models.Log) int {
+func (r *Repository) Create(task models.Task) int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	log.ID = r.nextID
-	r.logs[log.ID] = log
+	task.ID = r.nextID
+	r.tasks[task.ID] = task
 	r.nextID++
 
-	return log.ID
+	return task.ID
 }
 
-func (r *LogRepository) GetAll() []models.Log {
+func (r *Repository) GetAll() []models.Task {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	result := make([]models.Log, 0, len(r.logs))
-	for _, v := range r.logs {
+	result := make([]models.Task, 0, len(r.tasks))
+	for _, v := range r.tasks {
 		result = append(result, v)
 	}
 	return result
 }
 
-func (r *LogRepository) GetByID(id int) (models.Log, error) {
+func (r *Repository) GetByID(id int) (models.Task, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	log, ok := r.logs[id]
+	task, ok := r.tasks[id]
 	if !ok {
-		return models.Log{}, errors.New("log entry not found")
+		return models.Task{}, errors.New("task not found")
 	}
-	return log, nil
+	return task, nil
 }
 
-func (r *LogRepository) Update(id int, log models.Log) error {
+func (r *Repository) Update(id int, task models.Task) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, ok := r.logs[id]; !ok {
-		return errors.New("log not found")
+	if _, ok := r.tasks[id]; !ok {
+		return errors.New("task not found")
 	}
-	log.ID = id
-	r.logs[id] = log
+	task.ID = id
+	r.tasks[id] = task
 	return nil
 }
 
-func (r *LogRepository) Delete(id int) error {
+func (r *Repository) Delete(id int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	delete(r.logs, id)
+	delete(r.tasks, id)
 	return nil
 }
