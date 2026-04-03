@@ -12,7 +12,7 @@ type Config struct {
 func Load() *Config {
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8219"
+		port = "8180"
 	}
 
 	return &Config{

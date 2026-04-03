@@ -1,7 +1,7 @@
 services:
-  log-service:
+  webrtc-signaling:
     build: .
     ports:
-      - "8219:8219"
+      - "8180:8180"
     environment:
-      - PORT=8219
+      - PORT=8180

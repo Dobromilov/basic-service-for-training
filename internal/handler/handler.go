@@ -19,12 +19,16 @@ func NewHandler(service *service.Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) InitRoutes() http.Handler {
+func (h *Handler) InitRoutes(hub *SignalingHub) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
+	// WebRTC signaling routes
+	h.AddSignalingRoutes(r, hub)
+
+	// API routes
 	r.Route("/api/v1/logs", func(r chi.Router) {
 		r.Get("/", h.List)
 		r.Post("/", h.Create)
