@@ -1,7 +1,7 @@
 services:
-  webrtc-signaling:
+  orders-grpc-service:
     build: .
     ports:
-      - "8180:8180"
+      - "8262:8262"
     environment:
-      - PORT=8180
+      - PORT=8262

@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package orders.v1;
+
+option go_package = "basic-service-for-training/proto/orders/v1;orderv1";
+
+// Order представляет заказ
+message Order {
+  int32 id = 1;
+  string customer = 2;
+  string product = 3;
+  int32 quantity = 4;
+  int32 priority = 5;
+}
+
+// Запрос на получение одного заказа
+message GetOrderRequest {
+  int32 id = 1;
+}
+
+// Запрос на создание заказа
+message CreateOrderRequest {
+  string customer = 1;
+  string product = 2;
+  int32 quantity = 3;
+  int32 priority = 4;
+}
+
+// Запрос на обновление заказа
+message UpdateOrderRequest {
+  int32 id = 1;
+  string customer = 2;
+  string product = 3;
+  int32 quantity = 4;
+  int32 priority = 5;
+}
+
+// Запрос на удаление заказа
+message DeleteOrderRequest {
+  int32 id = 1;
+}
+
+// Ответ с одним заказом
+message OrderResponse {
+  Order order = 1;
+}
+
+// Запрос на получение всех заказов
+message GetAllOrdersRequest {}
+
+// Ответ со списком заказов
+message OrdersListResponse {
+  repeated Order orders = 1;
+}
+
+// Сервис OrdersService для работы с заказами
+service OrdersService {
+  // Получить один заказ по ID
+  rpc GetOrder(GetOrderRequest) returns (OrderResponse);
+  
+  // Получить все заказы
+  rpc GetAllOrders(GetAllOrdersRequest) returns (OrdersListResponse);
+  
+  // Создать новый заказ
+  rpc CreateOrder(CreateOrderRequest) returns (OrderResponse);
+  
+  // Обновить заказ
+  rpc UpdateOrder(UpdateOrderRequest) returns (OrderResponse);
+  
+  // Удалить заказ
+  rpc DeleteOrder(DeleteOrderRequest) returns (OrdersListResponse);
+}

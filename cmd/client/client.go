@@ -1,227 +1,134 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
+	"basic-service-for-training/proto/orders/v1"
+	"context"
 	"fmt"
-	"io"
-	"net/http"
+	"log"
 	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
-type GraphQLRequest struct {
-	Query     string                 `json:"query"`
-	Variables map[string]interface{} `json:"variables,omitempty"`
-}
-
-type GraphQLResponse struct {
-	Data   json.RawMessage `json:"data,omitempty"`
-	Errors []GraphQLError  `json:"errors,omitempty"`
-}
-
-type GraphQLError struct {
-	Message string        `json:"message"`
-	Path    []interface{} `json:"path,omitempty"`
-}
-
-func BuildPayload(query string, variables map[string]interface{}) map[string]interface{} {
-	payload := make(map[string]interface{})
-	payload["query"] = query
-
-	if variables != nil && len(variables) > 0 {
-		payload["variables"] = variables
-	}
-
-	return payload
-}
-
-type GraphQLClient struct {
-	endpoint string
-	client   *http.Client
-}
-
-func NewGraphQLClient(endpoint string) *GraphQLClient {
-	return &GraphQLClient{
-		endpoint: endpoint,
-		client: &http.Client{
-			Timeout: 30 * time.Second,
-		},
-	}
-}
-
-func (c *GraphQLClient) Execute(query string, variables map[string]interface{}) (*GraphQLResponse, error) {
-	payload := BuildPayload(query, variables)
-
-	jsonData, err := json.Marshal(payload)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal payload: %w", err)
-	}
-
-	req, err := http.NewRequest("POST", c.endpoint, bytes.NewBuffer(jsonData))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to execute request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
-	}
-
-	var gqlResp GraphQLResponse
-	if err := json.Unmarshal(body, &gqlResp); err != nil {
-		return nil, fmt.Errorf("failed to parse GraphQL response: %w", err)
-	}
-
-	return &gqlResp, nil
-}
-
-func (c *GraphQLClient) Query(query string, variables map[string]interface{}) (map[string]interface{}, error) {
-	resp, err := c.Execute(query, variables)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(resp.Errors) > 0 {
-		return nil, fmt.Errorf("GraphQL errors: %v", resp.Errors)
-	}
-
-	var data map[string]interface{}
-	if err := json.Unmarshal(resp.Data, &data); err != nil {
-		return nil, fmt.Errorf("failed to parse data: %w", err)
-	}
-
-	return data, nil
-}
-
-func (c *GraphQLClient) Mutate(query string, variables map[string]interface{}) (map[string]interface{}, error) {
-	return c.Query(query, variables)
-}
-
-func PrintResponse(operation string, data map[string]interface{}, err error) {
-	fmt.Printf("\n=== %s ===\n", operation)
-
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		return
-	}
-
-	fmt.Printf("Success!\n")
-	fmt.Printf("Data: %+v\n", data)
-}
-
 func main() {
-	client := NewGraphQLClient("http://localhost:8219/graphql")
+	// Подключение к gRPC серверу
+	conn, err := grpc.Dial("localhost:8262",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("Не удалось подключиться к серверу: %v", err)
+	}
+	defer conn.Close()
 
-	fmt.Println("Client")
-	fmt.Println("==========")
+	// Создание клиента
+	client := orderv1.NewOrdersServiceClient(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
-	getAllTasksQuery := `
-		query {
-			tasks {
-				id
-				name
-				completed
-			}
-		}
-	`
+	fmt.Println("=== Тестирование gRPC Orders Service ===")
+	fmt.Println()
 
-	data, err := client.Query(getAllTasksQuery, nil)
-	PrintResponse("Query: Get All Tasks", data, err)
-
-	createTaskQuery := `
-		mutation CreateTask($input: CreateTaskInput!) {
-			createTask(input: $input) {
-				id
-				name
-				completed
-			}
-		}
-	`
-
-	createVariables := map[string]interface{}{
-		"input": map[string]interface{}{
-			"name":      "Learn Go GraphQL",
-			"completed": "False",
-		},
+	// 1. Создание заказа
+	fmt.Println("1. Создание заказа...")
+	createResp, err := client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
+		Customer: "Иван Петров",
+		Product:  "Ноутбук",
+		Quantity: 1,
+		Priority: 5,
+	})
+	if err != nil {
+		log.Printf("Ошибка создания заказа: %v", err)
+	} else {
+		fmt.Printf("   ✓ Заказ создан: ID=%d, Customer=%s, Product=%s, Priority=%d\n",
+			createResp.Order.Id,
+			createResp.Order.Customer,
+			createResp.Order.Product,
+			createResp.Order.Priority)
 	}
 
-	data, err = client.Mutate(createTaskQuery, createVariables)
-	PrintResponse("Mutation: Create Task", data, err)
-
-	getTaskQuery := `
-		query GetTask($id: ID!) {
-			task(id: $id) {
-				id
-				name
-				completed
-			}
-		}
-	`
-
-	getVariables := map[string]interface{}{
-		"id": "1",
+	// 2. Создание второго заказа
+	fmt.Println("\n2. Создание второго заказа...")
+	createResp2, err := client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
+		Customer: "Мария Сидорова",
+		Product:  "Телефон",
+		Quantity: 2,
+		Priority: 3,
+	})
+	if err != nil {
+		log.Printf("Ошибка создания заказа: %v", err)
+	} else {
+		fmt.Printf("   ✓ Заказ создан: ID=%d, Customer=%s, Product=%s, Priority=%d\n",
+			createResp2.Order.Id,
+			createResp2.Order.Customer,
+			createResp2.Order.Product,
+			createResp2.Order.Priority)
 	}
 
-	data, err = client.Query(getTaskQuery, getVariables)
-	PrintResponse("Query: Get Task by ID", data, err)
-
-	updateTaskQuery := `
-		mutation UpdateTask($id: ID!, $input: UpdateTaskInput!) {
-			updateTask(id: $id, input: $input) {
-				id
-				name
-				completed
-			}
+	// 3. Получение всех заказов
+	fmt.Println("\n3. Получение всех заказов...")
+	allResp, err := client.GetAllOrders(ctx, &orderv1.GetAllOrdersRequest{})
+	if err != nil {
+		log.Printf("Ошибка получения заказов: %v", err)
+	} else {
+		fmt.Printf("   ✓ Всего заказов: %d\n", len(allResp.Orders))
+		for _, order := range allResp.Orders {
+			fmt.Printf("     - ID=%d, Customer=%s, Product=%s, Priority=%d\n",
+				order.Id, order.Customer, order.Product, order.Priority)
 		}
-	`
-
-	updateVariables := map[string]interface{}{
-		"id": "1",
-		"input": map[string]interface{}{
-			"completed": "True",
-		},
 	}
 
-	data, err = client.Mutate(updateTaskQuery, updateVariables)
-	PrintResponse("Mutation: Update Task", data, err)
-
-	data, err = client.Query(getAllTasksQuery, nil)
-	PrintResponse("Query: Get All Tasks (after update)", data, err)
-
-	deleteTaskQuery := `
-		mutation DeleteTask($id: ID!) {
-			deleteTask(id: $id)
-		}
-	`
-
-	deleteVariables := map[string]interface{}{
-		"id": "1",
+	// 4. Получение заказа по ID
+	fmt.Println("\n4. Получение заказа по ID=1...")
+	getResp, err := client.GetOrder(ctx, &orderv1.GetOrderRequest{Id: 1})
+	if err != nil {
+		log.Printf("Ошибка получения заказа: %v", err)
+	} else {
+		fmt.Printf("   ✓ Заказ найден: ID=%d, Customer=%s, Priority=%d\n",
+			getResp.Order.Id,
+			getResp.Order.Customer,
+			getResp.Order.Priority)
 	}
 
-	data, err = client.Mutate(deleteTaskQuery, deleteVariables)
-	PrintResponse("Mutation: Delete Task", data, err)
+	// 5. Обновление заказа
+	fmt.Println("\n5. Обновление заказа ID=1...")
+	updateResp, err := client.UpdateOrder(ctx, &orderv1.UpdateOrderRequest{
+		Id:       1,
+		Customer: "Иван Петров",
+		Product:  "Ноутбук Dell",
+		Quantity: 1,
+		Priority: 8,
+	})
+	if err != nil {
+		log.Printf("Ошибка обновления: %v", err)
+	} else {
+		fmt.Printf("   ✓ Заказ обновлен: ID=%d, Product=%s, Priority=%d\n",
+			updateResp.Order.Id,
+			updateResp.Order.Product,
+			updateResp.Order.Priority)
+	}
 
-	data, err = client.Query(getAllTasksQuery, nil)
-	PrintResponse("Query: Get All Tasks (final)", data, err)
+	// 6. Удаление заказа
+	fmt.Println("\n6. Удаление заказа ID=2...")
+	deleteResp, err := client.DeleteOrder(ctx, &orderv1.DeleteOrderRequest{Id: 2})
+	if err != nil {
+		log.Printf("Ошибка удаления: %v", err)
+	} else {
+		fmt.Printf("   ✓ Заказ удален. Осталось заказов: %d\n", len(deleteResp.Orders))
+	}
 
-	fmt.Println("\n=== Testing Error Handling ===")
-	invalidQuery := `
-		query {
-			tasks {
-				id
-				nonExistentField
-			}
+	// 7. Финальная проверка
+	fmt.Println("\n7. Финальный список заказов...")
+	finalResp, err := client.GetAllOrders(ctx, &orderv1.GetAllOrdersRequest{})
+	if err != nil {
+		log.Printf("Ошибка получения заказов: %v", err)
+	} else {
+		fmt.Printf("   ✓ Всего заказов: %d\n", len(finalResp.Orders))
+		for _, order := range finalResp.Orders {
+			fmt.Printf("     - ID=%d, Customer=%s, Product=%s, Priority=%d\n",
+				order.Id, order.Customer, order.Product, order.Priority)
 		}
-	`
+	}
 
-	data, err = client.Query(invalidQuery, nil)
-	PrintResponse("Query: Invalid Field (should fail)", data, err)
+	fmt.Println("\n=== Тестирование завершено успешно! ===")
 }

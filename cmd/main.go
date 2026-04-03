@@ -2,16 +2,18 @@ package main
 
 import (
 	"basic-service-for-training/internal/config"
-	"basic-service-for-training/internal/handler"
+	"basic-service-for-training/internal/grpcserver"
 	"basic-service-for-training/internal/repository"
 	"basic-service-for-training/internal/service"
 	"basic-service-for-training/pkg/logger"
-	"context"
-	"net/http"
+	"basic-service-for-training/proto/orders/v1"
+	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
+
+	"google.golang.org/grpc"
 )
 
 func main() {
@@ -19,41 +21,35 @@ func main() {
 
 	l := logger.New(cfg.LogLevel)
 
-	repo := repository.NewRepo()
-	logService := service.NewService(repo)
-	h := handler.NewHandler(logService)
+	// Создаем репозиторий и сервис
+	orderRepo := repository.NewOrderRepo()
+	orderService := service.NewOrderService(orderRepo)
 
-	// Create and start signaling hub
-	hub := handler.NewSignalingHub()
-	go hub.Run()
+	// Создаем gRPC сервер
+	grpcServer := grpc.NewServer()
+	ordersServer := grpcserver.NewOrdersServer(orderService)
+	orderv1.RegisterOrdersServiceServer(grpcServer, ordersServer)
 
-	router := h.InitRoutes(hub)
-
-	srv := &http.Server{
-		Addr:         ":" + cfg.Port,
-		Handler:      router,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+	lis, err := net.Listen("tcp", ":"+cfg.Port)
+	if err != nil {
+		l.Error("Failed to listen:", err)
+		os.Exit(1)
 	}
+
 	go func() {
-		l.Info("WebRTC Signaling Service started on port", cfg.Port)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			l.Error("Server failed:", err)
+		l.Info(fmt.Sprintf("gRPC Orders Service started on port %s", cfg.Port))
+		if err := grpcServer.Serve(lis); err != nil {
+			l.Error("gRPC server failed:", err)
 		}
 	}()
 
+	// Ожидание сигнала для graceful shutdown
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	l.Info("Shutting down server...")
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := srv.Shutdown(ctx); err != nil {
-		l.Error("Server forced to shutdown:", err)
-	}
+	l.Info("Shutting down gRPC server...")
+	grpcServer.GracefulStop()
 
 	l.Info("Server exited")
 }
