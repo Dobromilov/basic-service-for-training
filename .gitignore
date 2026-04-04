@@ -1,0 +1,8 @@
+# Binaries
+/orders-grpc-service
+/client
+/main
+/bench-runner
+
+# Build output
+/build/

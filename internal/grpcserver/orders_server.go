@@ -6,22 +6,22 @@ import (
 	"basic-service-for-training/proto/orders/v1"
 	"context"
 	"fmt"
+	"time"
+
+	"google.golang.org/grpc"
 )
 
-// OrdersServer - gRPC сервер для работы с заказами
 type OrdersServer struct {
 	orderv1.UnimplementedOrdersServiceServer
 	orderService *service.OrderService
 }
 
-// NewOrdersServer создает новый gRPC сервер
 func NewOrdersServer(orderService *service.OrderService) *OrdersServer {
 	return &OrdersServer{
 		orderService: orderService,
 	}
 }
 
-// GetOrder получает заказ по ID
 func (s *OrdersServer) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*orderv1.OrderResponse, error) {
 	order, err := s.orderService.GetByID(int(req.GetId()))
 	if err != nil {
@@ -33,7 +33,6 @@ func (s *OrdersServer) GetOrder(ctx context.Context, req *orderv1.GetOrderReques
 	}, nil
 }
 
-// GetAllOrders получает все заказы
 func (s *OrdersServer) GetAllOrders(ctx context.Context, req *orderv1.GetAllOrdersRequest) (*orderv1.OrdersListResponse, error) {
 	orders := s.orderService.GetAll()
 	protoOrders := make([]*orderv1.Order, 0, len(orders))
@@ -47,7 +46,6 @@ func (s *OrdersServer) GetAllOrders(ctx context.Context, req *orderv1.GetAllOrde
 	}, nil
 }
 
-// CreateOrder создает новый заказ
 func (s *OrdersServer) CreateOrder(ctx context.Context, req *orderv1.CreateOrderRequest) (*orderv1.OrderResponse, error) {
 	order := models.Order{
 		Customer: req.GetCustomer(),
@@ -66,7 +64,6 @@ func (s *OrdersServer) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	}, nil
 }
 
-// UpdateOrder обновляет заказ
 func (s *OrdersServer) UpdateOrder(ctx context.Context, req *orderv1.UpdateOrderRequest) (*orderv1.OrderResponse, error) {
 	order := models.Order{
 		Customer: req.GetCustomer(),
@@ -85,14 +82,12 @@ func (s *OrdersServer) UpdateOrder(ctx context.Context, req *orderv1.UpdateOrder
 	}, nil
 }
 
-// DeleteOrder удаляет заказ
 func (s *OrdersServer) DeleteOrder(ctx context.Context, req *orderv1.DeleteOrderRequest) (*orderv1.OrdersListResponse, error) {
 	err := s.orderService.Delete(int(req.GetId()))
 	if err != nil {
 		return nil, fmt.Errorf("failed to delete order: %w", err)
 	}
 
-	// Возвращаем обновленный список заказов
 	orders := s.orderService.GetAll()
 	protoOrders := make([]*orderv1.Order, 0, len(orders))
 
@@ -105,7 +100,40 @@ func (s *OrdersServer) DeleteOrder(ctx context.Context, req *orderv1.DeleteOrder
 	}, nil
 }
 
-// modelToProto преобразует модель Order в protobuf Order
+func (s *OrdersServer) Subscribe(req *orderv1.SubscribeRequest, stream grpc.ServerStreamingServer[orderv1.OrderUpdate]) error {
+	intervalMs := req.GetIntervalMs()
+	if intervalMs <= 0 {
+		intervalMs = 1000
+	}
+
+	interval := time.Duration(intervalMs) * time.Millisecond
+	ctx := stream.Context()
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	sequence := int64(0)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			orders := s.orderService.GetAll()
+			for _, order := range orders {
+				update := &orderv1.OrderUpdate{
+					Order:     modelToProto(order),
+					Action:    "snapshot",
+					Timestamp: time.Now().UnixMilli(),
+				}
+				if err := stream.Send(update); err != nil {
+					return fmt.Errorf("failed to send update: %w", err)
+				}
+				sequence++
+			}
+		}
+	}
+}
+
 func modelToProto(order models.Order) *orderv1.Order {
 	return &orderv1.Order{
 		Id:       int32(order.ID),

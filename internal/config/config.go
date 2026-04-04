@@ -6,6 +6,7 @@ import (
 
 type Config struct {
 	Port     string
+	HTTPPort string
 	LogLevel string
 }
 
@@ -15,8 +16,14 @@ func Load() *Config {
 		port = "8262"
 	}
 
+	httpPort := os.Getenv("HTTP_PORT")
+	if httpPort == "" {
+		httpPort = "8263"
+	}
+
 	return &Config{
 		Port:     port,
+		HTTPPort: httpPort,
 		LogLevel: getEnv("LOG_LEVEL", "debug"),
 	}
 }
