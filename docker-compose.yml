@@ -1,7 +1,20 @@
 services:
   orders-grpc-service:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: orders-svc
     ports:
-      - "8262:8262"
+      - "8262:8262"  # gRPC
+      - "8263:8263"  # HTTP REST
     environment:
       - PORT=8262
+      - HTTP_PORT=8263
+      - LOG_LEVEL=info
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8263/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

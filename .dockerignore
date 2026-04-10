@@ -1,0 +1,11 @@
+.git
+.gitignore
+.dockerignore
+docker-compose.yml
+Dockerfile
+Makefile
+bench/
+cmd/benchmark/
+cmd/client/
+*.md
+.env

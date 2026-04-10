@@ -20,8 +20,13 @@ func NewOrderHandler(orderService *service.OrderService) *OrderHandler {
 }
 
 func (h *OrderHandler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/health", h.HealthCheck)
 	mux.HandleFunc("/api/orders", h.HandleOrders)
 	mux.HandleFunc("/api/orders/", h.HandleOrderByID)
+}
+
+func (h *OrderHandler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (h *OrderHandler) HandleOrders(w http.ResponseWriter, r *http.Request) {
