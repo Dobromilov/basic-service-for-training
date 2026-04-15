@@ -5,8 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: orders-svc
     ports:
-      - "8262:8262"  # gRPC
-      - "8263:8263"  # HTTP REST
+      - "8262:8262"
     environment:
       - PORT=8262
       - HTTP_PORT=8263
@@ -17,4 +16,16 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: orders-nginx
+    depends_on:
+      orders-grpc-service:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped
