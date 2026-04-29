@@ -6,78 +6,78 @@ import (
 	"sync"
 )
 
-// OrderRepo - репозиторий для работы с заказами
-type OrderRepo struct {
-	orders map[int]models.Order
+// LikeRepo - репозиторий для работы с лайками.
+type LikeRepo struct {
+	likes map[int]models.Like
 	nextID int
 	mu     sync.RWMutex
 }
 
-// NewOrderRepo создает новый репозиторий заказов
-func NewOrderRepo() *OrderRepo {
-	return &OrderRepo{
-		orders: make(map[int]models.Order),
+// NewLikeRepo создает новый репозиторий лайков.
+func NewLikeRepo() *LikeRepo {
+	return &LikeRepo{
+		likes: make(map[int]models.Like),
 		nextID: 1,
 	}
 }
 
-// GetAll возвращает все заказы
-func (r *OrderRepo) GetAll() []models.Order {
+// GetAll возвращает все лайки.
+func (r *LikeRepo) GetAll() []models.Like {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	
-	orders := make([]models.Order, 0, len(r.orders))
-	for _, order := range r.orders {
-		orders = append(orders, order)
+	likes := make([]models.Like, 0, len(r.likes))
+	for _, like := range r.likes {
+		likes = append(likes, like)
 	}
-	return orders
+	return likes
 }
 
-// GetByID возвращает заказ по ID
-func (r *OrderRepo) GetByID(id int) (models.Order, bool) {
+// GetByID возвращает лайк по ID.
+func (r *LikeRepo) GetByID(id int) (models.Like, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	
-	order, exists := r.orders[id]
-	return order, exists
+	like, exists := r.likes[id]
+	return like, exists
 }
 
-// Create создает новый заказ
-func (r *OrderRepo) Create(order models.Order) (models.Order, error) {
+// Create создает новый лайк.
+func (r *LikeRepo) Create(like models.Like) (models.Like, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	
-	order.ID = r.nextID
+	like.ID = r.nextID
 	r.nextID++
-	r.orders[order.ID] = order
+	r.likes[like.ID] = like
 	
-	return order, nil
+	return like, nil
 }
 
-// Update обновляет заказ
-func (r *OrderRepo) Update(id int, order models.Order) (models.Order, error) {
+// Update обновляет лайк.
+func (r *LikeRepo) Update(id int, like models.Like) (models.Like, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	
-	if _, exists := r.orders[id]; !exists {
-		return models.Order{}, fmt.Errorf("order with ID %d not found", id)
+	if _, exists := r.likes[id]; !exists {
+		return models.Like{}, fmt.Errorf("like with ID %d not found", id)
 	}
 	
-	order.ID = id
-	r.orders[id] = order
+	like.ID = id
+	r.likes[id] = like
 	
-	return order, nil
+	return like, nil
 }
 
-// Delete удаляет заказ
-func (r *OrderRepo) Delete(id int) error {
+// Delete удаляет лайк.
+func (r *LikeRepo) Delete(id int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	
-	if _, exists := r.orders[id]; !exists {
-		return fmt.Errorf("order with ID %d not found", id)
+	if _, exists := r.likes[id]; !exists {
+		return fmt.Errorf("like with ID %d not found", id)
 	}
 	
-	delete(r.orders, id)
+	delete(r.likes, id)
 	return nil
 }

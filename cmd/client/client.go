@@ -1,7 +1,7 @@
 package main
 
 import (
-	"basic-service-for-training/proto/orders/v1"
+	"basic-service-for-training/proto/likes/v1"
 	"context"
 	"fmt"
 	"log"
@@ -13,7 +13,7 @@ import (
 
 func main() {
 	// Подключение к gRPC серверу
-	conn, err := grpc.Dial("localhost:8262",
+	conn, err := grpc.Dial("localhost:8254",
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
@@ -22,111 +22,102 @@ func main() {
 	defer conn.Close()
 
 	// Создание клиента
-	client := orderv1.NewOrdersServiceClient(conn)
+	client := likev1.NewLikesServiceClient(conn)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	fmt.Println("=== Тестирование gRPC Orders Service ===")
+	fmt.Println("=== Тестирование gRPC Likes Service ===")
 	fmt.Println()
 
-	// 1. Создание заказа
-	fmt.Println("1. Создание заказа...")
-	createResp, err := client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
-		Customer: "Иван Петров",
-		Product:  "Ноутбук",
-		Quantity: 1,
-		Priority: 5,
+	// 1. Создание лайка
+	fmt.Println("1. Создание лайка...")
+	createResp, err := client.CreateLike(ctx, &likev1.CreateLikeRequest{
+		User:   "ivan",
+		Target: "post-1",
 	})
 	if err != nil {
-		log.Printf("Ошибка создания заказа: %v", err)
+		log.Printf("Ошибка создания лайка: %v", err)
 	} else {
-		fmt.Printf("   ✓ Заказ создан: ID=%d, Customer=%s, Product=%s, Priority=%d\n",
-			createResp.Order.Id,
-			createResp.Order.Customer,
-			createResp.Order.Product,
-			createResp.Order.Priority)
+		fmt.Printf("   ✓ Лайк создан: ID=%d, User=%s, Target=%s\n",
+			createResp.Like.Id,
+			createResp.Like.User,
+			createResp.Like.Target)
 	}
 
-	// 2. Создание второго заказа
-	fmt.Println("\n2. Создание второго заказа...")
-	createResp2, err := client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
-		Customer: "Мария Сидорова",
-		Product:  "Телефон",
-		Quantity: 2,
-		Priority: 3,
+	// 2. Создание второго лайка
+	fmt.Println("\n2. Создание второго лайка...")
+	createResp2, err := client.CreateLike(ctx, &likev1.CreateLikeRequest{
+		User:   "maria",
+		Target: "post-2",
 	})
 	if err != nil {
-		log.Printf("Ошибка создания заказа: %v", err)
+		log.Printf("Ошибка создания лайка: %v", err)
 	} else {
-		fmt.Printf("   ✓ Заказ создан: ID=%d, Customer=%s, Product=%s, Priority=%d\n",
-			createResp2.Order.Id,
-			createResp2.Order.Customer,
-			createResp2.Order.Product,
-			createResp2.Order.Priority)
+		fmt.Printf("   ✓ Лайк создан: ID=%d, User=%s, Target=%s\n",
+			createResp2.Like.Id,
+			createResp2.Like.User,
+			createResp2.Like.Target)
 	}
 
-	// 3. Получение всех заказов
-	fmt.Println("\n3. Получение всех заказов...")
-	allResp, err := client.GetAllOrders(ctx, &orderv1.GetAllOrdersRequest{})
+	// 3. Получение всех лайков
+	fmt.Println("\n3. Получение всех лайков...")
+	allResp, err := client.GetAllLikes(ctx, &likev1.GetAllLikesRequest{})
 	if err != nil {
-		log.Printf("Ошибка получения заказов: %v", err)
+		log.Printf("Ошибка получения лайков: %v", err)
 	} else {
-		fmt.Printf("   ✓ Всего заказов: %d\n", len(allResp.Orders))
-		for _, order := range allResp.Orders {
-			fmt.Printf("     - ID=%d, Customer=%s, Product=%s, Priority=%d\n",
-				order.Id, order.Customer, order.Product, order.Priority)
+		fmt.Printf("   ✓ Всего лайков: %d\n", len(allResp.Likes))
+		for _, like := range allResp.Likes {
+			fmt.Printf("     - ID=%d, User=%s, Target=%s\n",
+				like.Id, like.User, like.Target)
 		}
 	}
 
-	// 4. Получение заказа по ID
-	fmt.Println("\n4. Получение заказа по ID=1...")
-	getResp, err := client.GetOrder(ctx, &orderv1.GetOrderRequest{Id: 1})
+	// 4. Получение лайка по ID
+	fmt.Println("\n4. Получение лайка по ID=1...")
+	getResp, err := client.GetLike(ctx, &likev1.GetLikeRequest{Id: 1})
 	if err != nil {
-		log.Printf("Ошибка получения заказа: %v", err)
+		log.Printf("Ошибка получения лайка: %v", err)
 	} else {
-		fmt.Printf("   ✓ Заказ найден: ID=%d, Customer=%s, Priority=%d\n",
-			getResp.Order.Id,
-			getResp.Order.Customer,
-			getResp.Order.Priority)
+		fmt.Printf("   ✓ Лайк найден: ID=%d, User=%s, Target=%s\n",
+			getResp.Like.Id,
+			getResp.Like.User,
+			getResp.Like.Target)
 	}
 
-	// 5. Обновление заказа
-	fmt.Println("\n5. Обновление заказа ID=1...")
-	updateResp, err := client.UpdateOrder(ctx, &orderv1.UpdateOrderRequest{
-		Id:       1,
-		Customer: "Иван Петров",
-		Product:  "Ноутбук Dell",
-		Quantity: 1,
-		Priority: 8,
+	// 5. Обновление лайка
+	fmt.Println("\n5. Обновление лайка ID=1...")
+	updateResp, err := client.UpdateLike(ctx, &likev1.UpdateLikeRequest{
+		Id:     1,
+		User:   "ivan",
+		Target: "post-3",
 	})
 	if err != nil {
 		log.Printf("Ошибка обновления: %v", err)
 	} else {
-		fmt.Printf("   ✓ Заказ обновлен: ID=%d, Product=%s, Priority=%d\n",
-			updateResp.Order.Id,
-			updateResp.Order.Product,
-			updateResp.Order.Priority)
+		fmt.Printf("   ✓ Лайк обновлен: ID=%d, Target=%s\n",
+			updateResp.Like.Id,
+			updateResp.Like.Target)
 	}
 
-	// 6. Удаление заказа
-	fmt.Println("\n6. Удаление заказа ID=2...")
-	deleteResp, err := client.DeleteOrder(ctx, &orderv1.DeleteOrderRequest{Id: 2})
+	// 6. Удаление лайка
+	fmt.Println("\n6. Удаление лайка ID=2...")
+	deleteResp, err := client.DeleteLike(ctx, &likev1.DeleteLikeRequest{Id: 2})
 	if err != nil {
 		log.Printf("Ошибка удаления: %v", err)
 	} else {
-		fmt.Printf("   ✓ Заказ удален. Осталось заказов: %d\n", len(deleteResp.Orders))
+		fmt.Printf("   ✓ Лайк удален. Осталось лайков: %d\n", len(deleteResp.Likes))
 	}
 
 	// 7. Финальная проверка
-	fmt.Println("\n7. Финальный список заказов...")
-	finalResp, err := client.GetAllOrders(ctx, &orderv1.GetAllOrdersRequest{})
+	fmt.Println("\n7. Финальный список лайков...")
+	finalResp, err := client.GetAllLikes(ctx, &likev1.GetAllLikesRequest{})
 	if err != nil {
-		log.Printf("Ошибка получения заказов: %v", err)
+		log.Printf("Ошибка получения лайков: %v", err)
 	} else {
-		fmt.Printf("   ✓ Всего заказов: %d\n", len(finalResp.Orders))
-		for _, order := range finalResp.Orders {
-			fmt.Printf("     - ID=%d, Customer=%s, Product=%s, Priority=%d\n",
-				order.Id, order.Customer, order.Product, order.Priority)
+		fmt.Printf("   ✓ Всего лайков: %d\n", len(finalResp.Likes))
+		for _, like := range finalResp.Likes {
+			fmt.Printf("     - ID=%d, User=%s, Target=%s\n",
+				like.Id, like.User, like.Target)
 		}
 	}
 

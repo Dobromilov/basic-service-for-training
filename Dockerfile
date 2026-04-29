@@ -34,11 +34,11 @@ COPY --from=builder /app/server .
 USER appuser
 
 # gRPC port and HTTP port
-EXPOSE 8262 8263
+EXPOSE 8254 8255
 
 # HEALTHCHECK — Docker can verify the service is alive
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8263/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8255/health || exit 1
 
 # Use tini as entrypoint for proper signal handling (PID 1 problem)
 ENTRYPOINT ["tini", "--"]

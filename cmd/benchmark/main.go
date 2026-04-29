@@ -1,7 +1,7 @@
 package main
 
 import (
-	"basic-service-for-training/proto/orders/v1"
+	"basic-service-for-training/proto/likes/v1"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -14,22 +14,20 @@ import (
 )
 
 const (
-	grpcAddr = "localhost:8262"
-	httpAddr = "http://localhost:8263"
+	grpcAddr = "localhost:8254"
+	httpAddr = "http://localhost:8255"
 	numReqs  = 1000
 )
 
-type orderPayload struct {
-	Customer string `json:"customer"`
-	Product  string `json:"product"`
-	Quantity int    `json:"quantity"`
-	Priority int    `json:"priority"`
+type likePayload struct {
+	User   string `json:"user"`
+	Target string `json:"target"`
 }
 
 func main() {
 	fmt.Printf("=== Benchmark: REST HTTP vs gRPC (%d requests each) ===\n\n", numReqs)
 
-	fmt.Println("--- REST HTTP (POST /api/orders) ---")
+	fmt.Println("--- REST HTTP (POST /api/likes) ---")
 	restTimes := benchmarkREST(numReqs)
 	restTotal := time.Duration(0)
 	for _, d := range restTimes {
@@ -53,7 +51,7 @@ func main() {
 	fmt.Printf("  RPS:     %.0f\n", float64(numReqs)/restTotal.Seconds())
 	fmt.Println()
 
-	fmt.Println("--- gRPC (CreateOrder unary RPC) ---")
+	fmt.Println("--- gRPC (CreateLike unary RPC) ---")
 	grpcTimes := benchmarkGRPC(numReqs)
 	grpcTotal := time.Duration(0)
 	for _, d := range grpcTimes {
@@ -93,16 +91,14 @@ func benchmarkREST(n int) []time.Duration {
 	client := &http.Client{Timeout: 5 * time.Second}
 
 	for i := 0; i < n; i++ {
-		payload := orderPayload{
-			Customer: fmt.Sprintf("Customer_%d", i),
-			Product:  "Widget",
-			Quantity: 1,
-			Priority: i % 5,
+		payload := likePayload{
+			User:   fmt.Sprintf("user_%d", i),
+			Target: fmt.Sprintf("post_%d", i),
 		}
 		body, _ := json.Marshal(payload)
 
 		start := time.Now()
-		resp, err := client.Post(httpAddr+"/api/orders", "application/json", bytes.NewReader(body))
+		resp, err := client.Post(httpAddr+"/api/likes", "application/json", bytes.NewReader(body))
 		elapsed := time.Since(start)
 		durations = append(durations, elapsed)
 
@@ -123,19 +119,17 @@ func benchmarkGRPC(n int) []time.Duration {
 	}
 	defer conn.Close()
 
-	client := orderv1.NewOrdersServiceClient(conn)
+	client := likev1.NewLikesServiceClient(conn)
 	ctx := context.Background()
 
 	for i := 0; i < n; i++ {
-		req := &orderv1.CreateOrderRequest{
-			Customer: fmt.Sprintf("Customer_%d", i),
-			Product:  "Widget",
-			Quantity: 1,
-			Priority: int32(i % 5),
+		req := &likev1.CreateLikeRequest{
+			User:   fmt.Sprintf("user_%d", i),
+			Target: fmt.Sprintf("post_%d", i),
 		}
 
 		start := time.Now()
-		_, err := client.CreateOrder(ctx, req)
+		_, err := client.CreateLike(ctx, req)
 		elapsed := time.Since(start)
 		durations = append(durations, elapsed)
 
@@ -153,10 +147,10 @@ func benchmarkStreaming(duration time.Duration) {
 	}
 	defer conn.Close()
 
-	client := orderv1.NewOrdersServiceClient(conn)
+	client := likev1.NewLikesServiceClient(conn)
 	ctx := context.Background()
 
-	req := &orderv1.SubscribeRequest{
+	req := &likev1.SubscribeRequest{
 		IntervalMs: 100,
 	}
 

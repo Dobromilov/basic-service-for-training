@@ -1,4 +1,4 @@
-BINARY_NAME=orders-grpc-service
+BINARY_NAME=likes-svc-s12
 
 .PHONY: build run docker-build docker-run test proto bench bench-run
 
@@ -12,7 +12,7 @@ docker-build:
 	docker build -t $(BINARY_NAME) .
 
 docker-run:
-	docker run -p 8262:8262 $(BINARY_NAME)
+	docker run -p 8254:8254 $(BINARY_NAME)
 
 test:
 	go test -v ./...
@@ -21,7 +21,7 @@ test:
 proto:
 	protoc --go_out=. --go_opt=paths=source_relative \
 		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
-		proto/orders/v1/service.proto
+		proto/likes/v1/service.proto
 
 # Сборка бенчмарк-утилиты
 bench:

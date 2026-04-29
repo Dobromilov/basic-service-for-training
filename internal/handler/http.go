@@ -9,107 +9,195 @@ import (
 	"strings"
 )
 
-type OrderHandler struct {
-	orderService *service.OrderService
+type LikeHandler struct {
+	likeService *service.LikeService
 }
 
-func NewOrderHandler(orderService *service.OrderService) *OrderHandler {
-	return &OrderHandler{
-		orderService: orderService,
+func NewLikeHandler(likeService *service.LikeService) *LikeHandler {
+	return &LikeHandler{
+		likeService: likeService,
 	}
 }
 
-func (h *OrderHandler) RegisterRoutes(mux *http.ServeMux) {
+func (h *LikeHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/health", h.HealthCheck)
-	mux.HandleFunc("/api/orders", h.HandleOrders)
-	mux.HandleFunc("/api/orders/", h.HandleOrderByID)
+	mux.HandleFunc("/api/likes", h.HandleLikes)
+	mux.HandleFunc("/api/likes/", h.HandleLikeByID)
+	mux.HandleFunc("/graphql", h.HandleGraphQL)
 }
 
-func (h *OrderHandler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+func (h *LikeHandler) HealthCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (h *OrderHandler) HandleOrders(w http.ResponseWriter, r *http.Request) {
+func (h *LikeHandler) HandleLikes(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		h.GetAllOrders(w, r)
+		h.GetAllLikes(w, r)
 	case http.MethodPost:
-		h.CreateOrder(w, r)
+		h.CreateLike(w, r)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
 }
 
-func (h *OrderHandler) HandleOrderByID(w http.ResponseWriter, r *http.Request) {
-	path := strings.TrimPrefix(r.URL.Path, "/api/orders/")
+func (h *LikeHandler) HandleLikeByID(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/likes/")
 	id, err := strconv.Atoi(path)
 	if err != nil {
-		http.Error(w, "Invalid order ID", http.StatusBadRequest)
+		http.Error(w, "Invalid like ID", http.StatusBadRequest)
 		return
 	}
 
 	switch r.Method {
 	case http.MethodGet:
-		h.GetOrderByID(w, r, id)
+		h.GetLikeByID(w, r, id)
 	case http.MethodPut:
-		h.UpdateOrder(w, r, id)
+		h.UpdateLike(w, r, id)
 	case http.MethodDelete:
-		h.DeleteOrder(w, r, id)
+		h.DeleteLike(w, r, id)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
 }
 
-func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
-	orders := h.orderService.GetAll()
-	writeJSON(w, http.StatusOK, orders)
+func (h *LikeHandler) GetAllLikes(w http.ResponseWriter, r *http.Request) {
+	likes := h.likeService.GetAll()
+	writeJSON(w, http.StatusOK, likes)
 }
 
-func (h *OrderHandler) GetOrderByID(w http.ResponseWriter, r *http.Request, id int) {
-	order, err := h.orderService.GetByID(id)
+func (h *LikeHandler) GetLikeByID(w http.ResponseWriter, r *http.Request, id int) {
+	like, err := h.likeService.GetByID(id)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "like not found"})
 		return
 	}
-	writeJSON(w, http.StatusOK, order)
+	writeJSON(w, http.StatusOK, like)
 }
 
-func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
-	var req models.Order
+func (h *LikeHandler) CreateLike(w http.ResponseWriter, r *http.Request) {
+	var req models.Like
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
 
-	createdOrder, err := h.orderService.Create(req)
+	createdLike, err := h.likeService.Create(req)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusCreated, createdOrder)
+	writeJSON(w, http.StatusCreated, createdLike)
 }
 
-func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request, id int) {
-	var req models.Order
+func (h *LikeHandler) UpdateLike(w http.ResponseWriter, r *http.Request, id int) {
+	var req models.Like
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
 
-	updatedOrder, err := h.orderService.Update(id, req)
+	updatedLike, err := h.likeService.Update(id, req)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "like not found"})
 		return
 	}
-	writeJSON(w, http.StatusOK, updatedOrder)
+	writeJSON(w, http.StatusOK, updatedLike)
 }
 
-func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request, id int) {
-	if err := h.orderService.Delete(id); err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+func (h *LikeHandler) DeleteLike(w http.ResponseWriter, r *http.Request, id int) {
+	if err := h.likeService.Delete(id); err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "like not found"})
 		return
 	}
 	writeJSON(w, http.StatusNoContent, nil)
+}
+
+type graphQLRequest struct {
+	Query     string                 `json:"query"`
+	Variables map[string]interface{} `json:"variables"`
+}
+
+func (h *LikeHandler) HandleGraphQL(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req graphQLRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid graphql request"})
+		return
+	}
+
+	query := strings.ToLower(req.Query)
+	if strings.Contains(query, "mutation") && strings.Contains(query, "createlike") {
+		user, target := getCreateLikeInput(req)
+		createdLike, err := h.likeService.Create(models.Like{
+			User:   user,
+			Target: target,
+		})
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]interface{}{
+				"errors": []map[string]string{{"message": err.Error()}},
+			})
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]interface{}{
+			"data": map[string]interface{}{
+				"createLike": createdLike,
+			},
+		})
+		return
+	}
+
+	if strings.Contains(query, "likes") {
+		writeJSON(w, http.StatusOK, map[string]interface{}{
+			"data": map[string]interface{}{
+				"likes": h.likeService.GetAll(),
+			},
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusBadRequest, map[string]interface{}{
+		"errors": []map[string]string{{"message": "unsupported graphql operation"}},
+	})
+}
+
+func getCreateLikeInput(req graphQLRequest) (string, string) {
+	user, _ := req.Variables["user"].(string)
+	target, _ := req.Variables["target"].(string)
+
+	if user == "" {
+		user = extractArg(req.Query, "user")
+	}
+	if target == "" {
+		target = extractArg(req.Query, "target")
+	}
+
+	return user, target
+}
+
+func extractArg(query, name string) string {
+	key := name + ":"
+	i := strings.Index(query, key)
+	if i == -1 {
+		return ""
+	}
+
+	rest := query[i+len(key):]
+	start := strings.Index(rest, "\"")
+	if start == -1 {
+		return ""
+	}
+	rest = rest[start+1:]
+	end := strings.Index(rest, "\"")
+	if end == -1 {
+		return ""
+	}
+	return rest[:end]
 }
 
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {

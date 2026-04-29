@@ -3,7 +3,7 @@ package grpcserver
 import (
 	"basic-service-for-training/internal/models"
 	"basic-service-for-training/internal/service"
-	"basic-service-for-training/proto/orders/v1"
+	"basic-service-for-training/proto/likes/v1"
 	"context"
 	"fmt"
 	"time"
@@ -11,96 +11,92 @@ import (
 	"google.golang.org/grpc"
 )
 
-type OrdersServer struct {
-	orderv1.UnimplementedOrdersServiceServer
-	orderService *service.OrderService
+type LikesServer struct {
+	likev1.UnimplementedLikesServiceServer
+	likeService *service.LikeService
 }
 
-func NewOrdersServer(orderService *service.OrderService) *OrdersServer {
-	return &OrdersServer{
-		orderService: orderService,
+func NewLikesServer(likeService *service.LikeService) *LikesServer {
+	return &LikesServer{
+		likeService: likeService,
 	}
 }
 
-func (s *OrdersServer) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*orderv1.OrderResponse, error) {
-	order, err := s.orderService.GetByID(int(req.GetId()))
+func (s *LikesServer) GetLike(ctx context.Context, req *likev1.GetLikeRequest) (*likev1.LikeResponse, error) {
+	like, err := s.likeService.GetByID(int(req.GetId()))
 	if err != nil {
-		return nil, fmt.Errorf("order not found: %w", err)
+		return nil, fmt.Errorf("like not found: %w", err)
 	}
 
-	return &orderv1.OrderResponse{
-		Order: modelToProto(order),
+	return &likev1.LikeResponse{
+		Like: modelToProto(like),
 	}, nil
 }
 
-func (s *OrdersServer) GetAllOrders(ctx context.Context, req *orderv1.GetAllOrdersRequest) (*orderv1.OrdersListResponse, error) {
-	orders := s.orderService.GetAll()
-	protoOrders := make([]*orderv1.Order, 0, len(orders))
+func (s *LikesServer) GetAllLikes(ctx context.Context, req *likev1.GetAllLikesRequest) (*likev1.LikesListResponse, error) {
+	likes := s.likeService.GetAll()
+	protoLikes := make([]*likev1.Like, 0, len(likes))
 
-	for _, order := range orders {
-		protoOrders = append(protoOrders, modelToProto(order))
+	for _, like := range likes {
+		protoLikes = append(protoLikes, modelToProto(like))
 	}
 
-	return &orderv1.OrdersListResponse{
-		Orders: protoOrders,
+	return &likev1.LikesListResponse{
+		Likes: protoLikes,
 	}, nil
 }
 
-func (s *OrdersServer) CreateOrder(ctx context.Context, req *orderv1.CreateOrderRequest) (*orderv1.OrderResponse, error) {
-	order := models.Order{
-		Customer: req.GetCustomer(),
-		Product:  req.GetProduct(),
-		Quantity: int(req.GetQuantity()),
-		Priority: int(req.GetPriority()),
+func (s *LikesServer) CreateLike(ctx context.Context, req *likev1.CreateLikeRequest) (*likev1.LikeResponse, error) {
+	like := models.Like{
+		User:   req.GetUser(),
+		Target: req.GetTarget(),
 	}
 
-	createdOrder, err := s.orderService.Create(order)
+	createdLike, err := s.likeService.Create(like)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create order: %w", err)
+		return nil, fmt.Errorf("failed to create like: %w", err)
 	}
 
-	return &orderv1.OrderResponse{
-		Order: modelToProto(createdOrder),
+	return &likev1.LikeResponse{
+		Like: modelToProto(createdLike),
 	}, nil
 }
 
-func (s *OrdersServer) UpdateOrder(ctx context.Context, req *orderv1.UpdateOrderRequest) (*orderv1.OrderResponse, error) {
-	order := models.Order{
-		Customer: req.GetCustomer(),
-		Product:  req.GetProduct(),
-		Quantity: int(req.GetQuantity()),
-		Priority: int(req.GetPriority()),
+func (s *LikesServer) UpdateLike(ctx context.Context, req *likev1.UpdateLikeRequest) (*likev1.LikeResponse, error) {
+	like := models.Like{
+		User:   req.GetUser(),
+		Target: req.GetTarget(),
 	}
 
-	updatedOrder, err := s.orderService.Update(int(req.GetId()), order)
+	updatedLike, err := s.likeService.Update(int(req.GetId()), like)
 	if err != nil {
-		return nil, fmt.Errorf("failed to update order: %w", err)
+		return nil, fmt.Errorf("failed to update like: %w", err)
 	}
 
-	return &orderv1.OrderResponse{
-		Order: modelToProto(updatedOrder),
+	return &likev1.LikeResponse{
+		Like: modelToProto(updatedLike),
 	}, nil
 }
 
-func (s *OrdersServer) DeleteOrder(ctx context.Context, req *orderv1.DeleteOrderRequest) (*orderv1.OrdersListResponse, error) {
-	err := s.orderService.Delete(int(req.GetId()))
+func (s *LikesServer) DeleteLike(ctx context.Context, req *likev1.DeleteLikeRequest) (*likev1.LikesListResponse, error) {
+	err := s.likeService.Delete(int(req.GetId()))
 	if err != nil {
-		return nil, fmt.Errorf("failed to delete order: %w", err)
+		return nil, fmt.Errorf("failed to delete like: %w", err)
 	}
 
-	orders := s.orderService.GetAll()
-	protoOrders := make([]*orderv1.Order, 0, len(orders))
+	likes := s.likeService.GetAll()
+	protoLikes := make([]*likev1.Like, 0, len(likes))
 
-	for _, order := range orders {
-		protoOrders = append(protoOrders, modelToProto(order))
+	for _, like := range likes {
+		protoLikes = append(protoLikes, modelToProto(like))
 	}
 
-	return &orderv1.OrdersListResponse{
-		Orders: protoOrders,
+	return &likev1.LikesListResponse{
+		Likes: protoLikes,
 	}, nil
 }
 
-func (s *OrdersServer) Subscribe(req *orderv1.SubscribeRequest, stream grpc.ServerStreamingServer[orderv1.OrderUpdate]) error {
+func (s *LikesServer) Subscribe(req *likev1.SubscribeRequest, stream grpc.ServerStreamingServer[likev1.LikeUpdate]) error {
 	intervalMs := req.GetIntervalMs()
 	if intervalMs <= 0 {
 		intervalMs = 1000
@@ -118,10 +114,10 @@ func (s *OrdersServer) Subscribe(req *orderv1.SubscribeRequest, stream grpc.Serv
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-ticker.C:
-			orders := s.orderService.GetAll()
-			for _, order := range orders {
-				update := &orderv1.OrderUpdate{
-					Order:     modelToProto(order),
+			likes := s.likeService.GetAll()
+			for _, like := range likes {
+				update := &likev1.LikeUpdate{
+					Like:     modelToProto(like),
 					Action:    "snapshot",
 					Timestamp: time.Now().UnixMilli(),
 				}
@@ -134,12 +130,10 @@ func (s *OrdersServer) Subscribe(req *orderv1.SubscribeRequest, stream grpc.Serv
 	}
 }
 
-func modelToProto(order models.Order) *orderv1.Order {
-	return &orderv1.Order{
-		Id:       int32(order.ID),
-		Customer: order.Customer,
-		Product:  order.Product,
-		Quantity: int32(order.Quantity),
-		Priority: int32(order.Priority),
+func modelToProto(like models.Like) *likev1.Like {
+	return &likev1.Like{
+		Id:     int32(like.ID),
+		User:   like.User,
+		Target: like.Target,
 	}
 }

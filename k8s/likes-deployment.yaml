@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: likes-app
+  labels:
+    app: likes-app
+    project: likes-s12
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: likes-app
+  template:
+    metadata:
+      labels:
+        app: likes-app
+        project: likes-s12
+    spec:
+      containers:
+        - name: likes-container
+          image: likes-svc-s12:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8254
+              name: grpc
+            - containerPort: 8255
+              name: http
+          env:
+            - name: PORT
+              value: "8254"
+            - name: HTTP_PORT
+              value: "8255"
+            - name: LOG_LEVEL
+              value: "info"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8255
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8255
+            initialDelaySeconds: 10
+            periodSeconds: 20

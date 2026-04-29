@@ -6,48 +6,48 @@ import (
 	"fmt"
 )
 
-// OrderService - сервис для работы с заказами
-type OrderService struct {
-	repo *repository.OrderRepo
+// LikeService - сервис для работы с лайками.
+type LikeService struct {
+	repo *repository.LikeRepo
 }
 
-// NewOrderService создает новый сервис заказов
-func NewOrderService(repo *repository.OrderRepo) *OrderService {
-	return &OrderService{repo: repo}
+// NewLikeService создает новый сервис лайков.
+func NewLikeService(repo *repository.LikeRepo) *LikeService {
+	return &LikeService{repo: repo}
 }
 
-// GetAll возвращает все заказы
-func (s *OrderService) GetAll() []models.Order {
+// GetAll возвращает все лайки.
+func (s *LikeService) GetAll() []models.Like {
 	return s.repo.GetAll()
 }
 
-// GetByID возвращает заказ по ID
-func (s *OrderService) GetByID(id int) (models.Order, error) {
-	order, exists := s.repo.GetByID(id)
+// GetByID возвращает лайк по ID.
+func (s *LikeService) GetByID(id int) (models.Like, error) {
+	like, exists := s.repo.GetByID(id)
 	if !exists {
-		return models.Order{}, fmt.Errorf("order with ID %d not found", id)
+		return models.Like{}, fmt.Errorf("like with ID %d not found", id)
 	}
-	return order, nil
+	return like, nil
 }
 
-// Create создает новый заказ
-func (s *OrderService) Create(order models.Order) (models.Order, error) {
-	if order.Customer == "" {
-		return models.Order{}, fmt.Errorf("customer name is required")
+// Create создает новый лайк.
+func (s *LikeService) Create(like models.Like) (models.Like, error) {
+	if like.User == "" {
+		return models.Like{}, fmt.Errorf("user is required")
 	}
-	if order.Product == "" {
-		return models.Order{}, fmt.Errorf("product name is required")
+	if like.Target == "" {
+		return models.Like{}, fmt.Errorf("target is required")
 	}
 	
-	return s.repo.Create(order)
+	return s.repo.Create(like)
 }
 
-// Update обновляет заказ
-func (s *OrderService) Update(id int, order models.Order) (models.Order, error) {
-	return s.repo.Update(id, order)
+// Update обновляет лайк.
+func (s *LikeService) Update(id int, like models.Like) (models.Like, error) {
+	return s.repo.Update(id, like)
 }
 
-// Delete удаляет заказ
-func (s *OrderService) Delete(id int) error {
+// Delete удаляет лайк.
+func (s *LikeService) Delete(id int) error {
 	return s.repo.Delete(id)
 }

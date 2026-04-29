@@ -1,28 +1,28 @@
 services:
-  orders-grpc-service:
+  likes-svc-s12:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: orders-svc
+    container_name: likes-svc-s12
     ports:
-      - "8262:8262"
+      - "8254:8254"
     environment:
-      - PORT=8262
-      - HTTP_PORT=8263
+      - PORT=8254
+      - HTTP_PORT=8255
       - LOG_LEVEL=info
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8263/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8255/health"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
     restart: unless-stopped
 
-  nginx:
+  gateway:
     image: nginx:1.27-alpine
-    container_name: orders-nginx
+    container_name: likes-gateway-s12
     depends_on:
-      orders-grpc-service:
+      likes-svc-s12:
         condition: service_healthy
     ports:
       - "8080:80"

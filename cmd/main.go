@@ -7,7 +7,7 @@ import (
 	"basic-service-for-training/internal/repository"
 	"basic-service-for-training/internal/service"
 	"basic-service-for-training/pkg/logger"
-	"basic-service-for-training/proto/orders/v1"
+	"basic-service-for-training/proto/likes/v1"
 	"fmt"
 	"net"
 	"net/http"
@@ -22,12 +22,12 @@ func main() {
 	cfg := config.Load()
 	l := logger.New(cfg.LogLevel)
 
-	orderRepo := repository.NewOrderRepo()
-	orderService := service.NewOrderService(orderRepo)
+	likeRepo := repository.NewLikeRepo()
+	likeService := service.NewLikeService(likeRepo)
 
 	grpcServer := grpc.NewServer()
-	ordersServer := grpcserver.NewOrdersServer(orderService)
-	orderv1.RegisterOrdersServiceServer(grpcServer, ordersServer)
+	likesServer := grpcserver.NewLikesServer(likeService)
+	likev1.RegisterLikesServiceServer(grpcServer, likesServer)
 
 	grpcLis, err := net.Listen("tcp", ":"+cfg.Port)
 	if err != nil {
@@ -36,15 +36,15 @@ func main() {
 	}
 
 	go func() {
-		l.Info(fmt.Sprintf("gRPC Orders Service started on port %s", cfg.Port))
+		l.Info(fmt.Sprintf("gRPC Likes Service started on port %s", cfg.Port))
 		if err := grpcServer.Serve(grpcLis); err != nil {
 			l.Error("gRPC server failed:", err)
 		}
 	}()
 
-	orderHandler := handler.NewOrderHandler(orderService)
+	likeHandler := handler.NewLikeHandler(likeService)
 	mux := http.NewServeMux()
-	orderHandler.RegisterRoutes(mux)
+	likeHandler.RegisterRoutes(mux)
 
 	httpServer := &http.Server{
 		Addr:    ":" + cfg.HTTPPort,
