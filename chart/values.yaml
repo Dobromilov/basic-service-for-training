@@ -1,0 +1,27 @@
+app:
+  name: invoices-app
+  containerName: invoices-container
+  projectCode: invoices-s06
+
+replicaCount: 2
+
+image:
+  repository: invoices-svc-s06
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  name: invoices-svc-s06
+  type: ClusterIP
+  port: 8228
+
+env:
+  logLevel: info
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "300m"
+    memory: "256Mi"
