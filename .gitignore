@@ -1,8 +1,8 @@
 # Binaries
-/orders-grpc-service
-/client
-/main
-/bench-runner
+/tasks-svc-s06
+*.test
 
 # Build output
 /build/
+/dist/
+/coverage.out

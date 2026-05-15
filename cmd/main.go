@@ -1,60 +1,41 @@
 package main
 
 import (
-	"basic-service-for-training/internal/config"
-	"basic-service-for-training/internal/grpcserver"
-	"basic-service-for-training/internal/handler"
-	"basic-service-for-training/internal/repository"
-	"basic-service-for-training/internal/service"
-	"basic-service-for-training/pkg/logger"
-	"basic-service-for-training/proto/likes/v1"
-	"fmt"
-	"net"
+	"context"
+	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
-	"google.golang.org/grpc"
+	"tasks-svc-s06/internal/config"
+	"tasks-svc-s06/internal/task"
 )
 
 func main() {
 	cfg := config.Load()
-	l := logger.New(cfg.LogLevel)
 
-	likeRepo := repository.NewLikeRepo()
-	likeService := service.NewLikeService(likeRepo)
+	logger := log.New(os.Stdout, "", log.LstdFlags)
 
-	grpcServer := grpc.NewServer()
-	likesServer := grpcserver.NewLikesServer(likeService)
-	likev1.RegisterLikesServiceServer(grpcServer, likesServer)
-
-	grpcLis, err := net.Listen("tcp", ":"+cfg.Port)
-	if err != nil {
-		l.Error("Failed to listen for gRPC:", err)
-		os.Exit(1)
-	}
-
-	go func() {
-		l.Info(fmt.Sprintf("gRPC Likes Service started on port %s", cfg.Port))
-		if err := grpcServer.Serve(grpcLis); err != nil {
-			l.Error("gRPC server failed:", err)
-		}
-	}()
-
-	likeHandler := handler.NewLikeHandler(likeService)
 	mux := http.NewServeMux()
-	likeHandler.RegisterRoutes(mux)
+	store := task.NewStore()
+	task.NewHandler(store).RegisterRoutes(mux)
 
 	httpServer := &http.Server{
-		Addr:    ":" + cfg.HTTPPort,
-		Handler: mux,
+		Addr:              ":" + cfg.Port,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {
-		l.Info(fmt.Sprintf("HTTP REST Service started on port %s", cfg.HTTPPort))
+		logger.Printf("tasks service started: addr=%s log_level=%s", httpServer.Addr, cfg.LogLevel)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			l.Error("HTTP server failed:", err)
+			logger.Printf("http server failed: %v", err)
+			os.Exit(1)
 		}
 	}()
 
@@ -62,9 +43,14 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	l.Info("Shutting down servers...")
-	httpServer.Close()
-	grpcServer.GracefulStop()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
-	l.Info("Servers exited")
+	logger.Println("shutting down tasks service")
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		logger.Printf("graceful shutdown failed: %v", err)
+		os.Exit(1)
+	}
+
+	logger.Printf("%s stopped", cfg.ServiceName)
 }

@@ -2,29 +2,20 @@ package config
 
 import (
 	"os"
+	"strings"
 )
 
 type Config struct {
-	Port     string
-	HTTPPort string
-	LogLevel string
+	ServiceName string
+	Port        string
+	LogLevel    string
 }
 
 func Load() *Config {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8254"
-	}
-
-	httpPort := os.Getenv("HTTP_PORT")
-	if httpPort == "" {
-		httpPort = "8255"
-	}
-
 	return &Config{
-		Port:     port,
-		HTTPPort: httpPort,
-		LogLevel: getEnv("LOG_LEVEL", "debug"),
+		ServiceName: getEnv("SERVICE_NAME", "tasks-svc-s06"),
+		Port:        getEnv("PORT", "8216"),
+		LogLevel:    parseLogLevel(getEnv("LOG_LEVEL", "info")),
 	}
 }
 
@@ -33,4 +24,17 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+func parseLogLevel(value string) string {
+	switch strings.ToLower(value) {
+	case "debug":
+		return "debug"
+	case "warn", "warning":
+		return "warn"
+	case "error":
+		return "error"
+	default:
+		return "info"
+	}
 }

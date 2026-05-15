@@ -1,32 +1,29 @@
-BINARY_NAME=likes-svc-s12
+APP_NAME=tasks-svc-s06
+PORT?=8216
+IMAGE?=$(APP_NAME)
 
-.PHONY: build run docker-build docker-run test proto bench bench-run
+.PHONY: fmt lint test build run docker-build docker-run ci
 
-build:
-	go build -o $(BINARY_NAME) ./cmd/main.go
+fmt:
+	gofmt -w ./cmd ./internal
 
-run:
-	go run ./cmd/main.go
-
-docker-build:
-	docker build -t $(BINARY_NAME) .
-
-docker-run:
-	docker run -p 8254:8254 $(BINARY_NAME)
+lint:
+	test -z "$$(gofmt -l ./cmd ./internal)"
+	go vet ./...
 
 test:
 	go test -v ./...
 
-# Генерация кода из .proto файла
-proto:
-	protoc --go_out=. --go_opt=paths=source_relative \
-		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
-		proto/likes/v1/service.proto
+build:
+	CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o $(APP_NAME) ./cmd/main.go
 
-# Сборка бенчмарк-утилиты
-bench:
-	go build -o bench-runner ./cmd/benchmark/main.go
+run:
+	PORT=$(PORT) go run ./cmd/main.go
 
-# Запуск бенчмарка (сервер должен быть запущен отдельно)
-bench-run:
-	go run ./cmd/benchmark/main.go
+docker-build: build
+	docker build -t $(IMAGE) .
+
+docker-run:
+	docker run --rm -p $(PORT):8216 -e PORT=8216 $(IMAGE)
+
+ci: lint test docker-build

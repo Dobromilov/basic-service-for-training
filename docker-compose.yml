@@ -1,31 +1,13 @@
 services:
-  likes-svc-s12:
+  tasks-svc-s06:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: likes-svc-s12
+    container_name: tasks-svc-s06
     ports:
-      - "8254:8254"
+      - "8216:8216"
     environment:
-      - PORT=8254
-      - HTTP_PORT=8255
+      - SERVICE_NAME=tasks-svc-s06
+      - PORT=8216
       - LOG_LEVEL=info
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8255/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    restart: unless-stopped
-
-  gateway:
-    image: nginx:1.27-alpine
-    container_name: likes-gateway-s12
-    depends_on:
-      likes-svc-s12:
-        condition: service_healthy
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped

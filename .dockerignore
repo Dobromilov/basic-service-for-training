@@ -1,11 +1,11 @@
 .git
+.github
 .gitignore
 .dockerignore
-docker-compose.yml
 Dockerfile
 Makefile
-bench/
-cmd/benchmark/
-cmd/client/
+docker-compose.yml
+build/
+coverage.out
 *.md
 .env
