@@ -1,8 +1,8 @@
-APP_NAME=tasks-svc-s06
-PORT?=8216
+APP_NAME=profiles-svc-s06
+PORT?=8205
 IMAGE?=$(APP_NAME)
 
-.PHONY: fmt lint test build run docker-build docker-run ci
+.PHONY: fmt lint test build run docker-build docker-run
 
 fmt:
 	gofmt -w ./cmd ./internal
@@ -24,6 +24,4 @@ docker-build: build
 	docker build -t $(IMAGE) .
 
 docker-run:
-	docker run --rm -p $(PORT):8216 -e PORT=8216 $(IMAGE)
-
-ci: lint test docker-build
+	docker run --rm --cpus=0.5 -p $(PORT):8205 -e PORT=8205 $(IMAGE)
