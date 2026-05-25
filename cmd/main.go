@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"profiles-svc-s06/internal/config"
-	"profiles-svc-s06/internal/profile"
+	"tasks-svc-s06/internal/config"
+	"tasks-svc-s06/internal/task"
 )
 
 func main() {
@@ -19,8 +19,8 @@ func main() {
 	logger := log.New(os.Stdout, "", log.LstdFlags)
 
 	mux := http.NewServeMux()
-	store := profile.NewStore()
-	profile.NewHandler(store).RegisterRoutes(mux)
+	store := task.NewStore()
+	task.NewHandler(store).RegisterRoutes(mux)
 
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -32,7 +32,7 @@ func main() {
 	}
 
 	go func() {
-		logger.Printf("profiles service started: addr=%s", httpServer.Addr)
+		logger.Printf("tasks service started: addr=%s", httpServer.Addr)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Printf("http server failed: %v", err)
 			os.Exit(1)
@@ -46,11 +46,11 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	logger.Println("shutting down profiles service")
+	logger.Println("shutting down tasks service")
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		logger.Printf("graceful shutdown failed: %v", err)
 		os.Exit(1)
 	}
 
-	logger.Println("profiles-svc-s06 stopped")
+	logger.Println("tasks-svc-s06 stopped")
 }

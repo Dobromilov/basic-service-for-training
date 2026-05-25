@@ -1,5 +1,5 @@
 # Binaries
-/profiles-svc-s06
+/tasks-svc-s06
 *.test
 
 # Build output

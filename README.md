@@ -1,23 +1,23 @@
-# profiles-svc-s06
+# tasks-svc-s06
 
-REST-сервис для нагрузочного тестирования, вариант `433 / s06`, порт `8205`.
+REST-сервис для аудита безопасности, вариант `433 / s06`, порт `8176`.
 
 ## API
 
 | Метод | Путь |
 | --- | --- |
 | `GET` | `/health` |
-| `GET`, `POST` | `/api/profiles` |
-| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/profiles/{id}` |
+| `GET`, `POST` | `/api/tasks` |
+| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/tasks/{id}` |
 
-Поле варианта: `phone`.
+Поле варианта: `due`.
 
 ## Запуск
 
 ```bash
 make test
 make docker-build
-docker run --rm --cpus=0.5 -p 8205:8205 profiles-svc-s06
+docker run --rm -p 8176:8176 tasks-svc-s06
 ```
 
-Результаты нагрузочного тестирования находятся в `analysis.md`.
+Результаты аудита находятся в `audit.md`.

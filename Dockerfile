@@ -1,9 +1,9 @@
 FROM scratch
 
-EXPOSE 8205
+EXPOSE 8176
 
-COPY profiles-svc-s06 /profiles-svc-s06
+COPY tasks-svc-s06 /tasks-svc-s06
 
 USER 65532:65532
 
-ENTRYPOINT ["/profiles-svc-s06"]
+ENTRYPOINT ["/tasks-svc-s06"]

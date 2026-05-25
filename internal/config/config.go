@@ -10,7 +10,7 @@ type Config struct {
 
 func Load() *Config {
 	return &Config{
-		Port: getEnv("PORT", "8205"),
+		Port: getEnv("PORT", "8176"),
 	}
 }
 

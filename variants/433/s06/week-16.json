@@ -1,0 +1,15 @@
+{
+  "group": "433",
+  "student_id": "s06",
+  "week": "16",
+  "resource": "tasks",
+  "singular": "task",
+  "extra_field": {
+    "name": "due",
+    "type": "str"
+  },
+  "service": {
+    "name": "tasks-svc-s06",
+    "port": 8176
+  }
+}

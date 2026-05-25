@@ -1,4 +1,4 @@
-package profile
+package task
 
 import (
 	"encoding/json"
@@ -18,18 +18,18 @@ func NewHandler(store *Store) *Handler {
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /health", h.health)
-	mux.HandleFunc("/api/profiles", h.profiles)
-	mux.HandleFunc("/api/profiles/", h.profileByID)
+	mux.HandleFunc("/api/tasks", h.tasks)
+	mux.HandleFunc("/api/tasks/", h.taskByID)
 }
 
 func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
-		"service": "profiles-svc-s06",
+		"service": "tasks-svc-s06",
 		"status":  "ok",
 	})
 }
 
-func (h *Handler) profiles(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) tasks(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		writeJSON(w, http.StatusOK, h.store.All())
@@ -50,10 +50,10 @@ func (h *Handler) profiles(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) profileByID(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) taskByID(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseID(r.URL.Path)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid profile id")
+		writeError(w, http.StatusBadRequest, "invalid task id")
 		return
 	}
 
@@ -89,7 +89,7 @@ func (h *Handler) profileByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func parseID(path string) (int, bool) {
-	raw := strings.TrimPrefix(path, "/api/profiles/")
+	raw := strings.TrimPrefix(path, "/api/tasks/")
 	if raw == "" || strings.Contains(raw, "/") {
 		return 0, false
 	}
@@ -107,7 +107,7 @@ func writeStoreError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		writeError(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, ErrNoName):
+	case errors.Is(err, ErrNoTitle):
 		writeError(w, http.StatusBadRequest, err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, "internal server error")
